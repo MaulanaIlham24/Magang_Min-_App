@@ -1,0 +1,70 @@
+USE magang_fuzzy_tahani;
+
+-- Parameter Kurva Fuzzy (12 baris - Partisi Ruspini)
+INSERT INTO fuzzy_variabel (nama_variabel, nama_himpunan, tipe_kurva, batas_a, batas_b, batas_c, batas_d) VALUES
+('uang_saku', 'Rendah', 'bahu_kiri',  1.0,  2.0,  NULL, NULL),
+('uang_saku', 'Sedang', 'trapesium',  1.0,  2.0,  2.5,  3.5),
+('uang_saku', 'Tinggi', 'bahu_kanan', 2.5,  3.5,  NULL, NULL),
+('jarak_km',  'Dekat',  'bahu_kiri',  2.0,  6.0,  NULL, NULL),
+('jarak_km',  'Sedang', 'trapesium',  2.0,  6.0,  8.0,  12.0),
+('jarak_km',  'Jauh',   'bahu_kanan', 8.0,  12.0, NULL, NULL),
+('jam_kerja', 'Ringan', 'bahu_kiri',  20.0, 30.0, NULL, NULL),
+('jam_kerja', 'Normal', 'trapesium',  20.0, 30.0, 35.0, 45.0),
+('jam_kerja', 'Padat',  'bahu_kanan', 35.0, 45.0, NULL, NULL),
+('rating',    'Kurang', 'bahu_kiri',  2.5,  3.5,  NULL, NULL),
+('rating',    'Cukup',  'segitiga',   2.5,  3.5,  4.5,  NULL),
+('rating',    'Tinggi', 'bahu_kanan', 3.5,  4.5,  NULL, NULL);
+
+-- 18 Perusahaan (ID 1-6 = data uji V2; ID 7-18 = data dummy tambahan)
+INSERT INTO perusahaan (nama_perusahaan, alamat, jarak_km, rating) VALUES
+('PT Nusantara Tech',            'Jl. Gejayan No. 12',                   3.0,  4.6),
+('CV Kreasi Digital',            'Jl. Kaliurang Km 5',                   4.0,  4.2),
+('PT Maju Bersama',              'Jl. Solo Km 8',                        7.0,  4.4),
+('Studio Sinar Grafika',         'Jl. Seturan Raya 4',                   1.5,  3.8),
+('PT Awan Mandiri',              'Jl. Babarsari No. 9',                  5.0,  4.0),
+('Karya Media Nusantara',        'Jl. Malioboro No. 55',                 10.0, 3.2),
+('PT Jogja Data Solusi',         'Jl. Affandi No. 28, Sleman',           2.2,  4.5),
+('CV Kreativa Nusantara',        'Jl. Damai No. 14, Ngaglik',            6.5,  4.1),
+('PT Lintas Kode Indonesia',     'Jl. Ring Road Utara No. 88',           3.5,  4.7),
+('Studio Rupa Mataram',          'Jl. Prawirotaman No. 19',              8.5,  4.3),
+('PT Sentosa Finansial Digital', 'Jl. Jenderal Sudirman No. 45',         5.5,  4.6),
+('CV Sinergi Niaga Jogja',       'Jl. Palagan Tentara Pelajar Km 7',     7.8,  3.6),
+('PT Cakra Rekayasa Perangkat',  'Jl. Colombo No. 7',                    1.8,  4.8),
+('Agensi Pijar Kreatif',         'Jl. Sagan No. 21',                     3.2,  3.9),
+('PT Sinar Pangan Nusantara',    'Jl. Magelang Km 6',                    9.2,  3.4),
+('CV Arta Mandiri Konsultan',    'Jl. C. Simanjuntak No. 33',            4.2,  4.0),
+('PT Langit Biru Teknologi',     'Jl. Monjali No. 64',                   5.8,  4.3),
+('Media Jogja Interaktif',       'Jl. Kusumanegara No. 52',              4.8,  2.9);
+
+-- 30 Lowongan Magang (28 aktif, 2 non-aktif di ID 18 dan 30)
+INSERT INTO lowongan_magang (id_perusahaan, judul_posisi, bidang, mode_kerja, uang_saku_juta, jam_kerja_minggu, kuota, status_aktif) VALUES
+(1,  'Software Engineer Intern',     'IT',        'Hybrid', 3.20, 25, 3, TRUE),
+(2,  'UI/UX Designer Intern',        'Desain',    'WFO',    2.80, 20, 2, TRUE),
+(3,  'Data Analyst Intern',          'IT',        'Hybrid', 4.00, 40, 2, TRUE),
+(4,  'Graphic Designer Intern',      'Desain',    'WFO',    1.50, 24, 1, TRUE),
+(5,  'Backend Developer Intern',     'IT',        'Hybrid', 3.00, 32, 2, TRUE),
+(6,  'Social Media Intern',          'Marketing', 'WFO',    2.20, 38, 2, TRUE),
+(7,  'Machine Learning Intern',      'IT',        'Hybrid', 3.80, 30, 2, TRUE),
+(7,  'Business Intelligence Intern', 'IT',        'WFO',    2.60, 35, 1, TRUE),
+(8,  'Motion Graphic Intern',        'Desain',    'WFO',    1.80, 28, 2, TRUE),
+(8,  'Content Writer Intern',        'Marketing', 'WFH',    1.20, 18, 3, TRUE),
+(9,  'Frontend React Intern',        'IT',        'Hybrid', 3.50, 30, 2, TRUE),
+(9,  'QA Engineer Intern',           'IT',        'WFH',    2.75, 25, 2, TRUE),
+(10, 'Brand Identity Intern',        'Desain',    'WFO',    2.10, 32, 1, TRUE),
+(10, 'Video Editor Intern',          'Desain',    'Hybrid', 2.40, 36, 2, TRUE),
+(11, 'Financial Analyst Intern',     'Keuangan',  'WFO',    3.40, 40, 2, TRUE),
+(11, 'Accounting Intern',            'Keuangan',  'Hybrid', 2.30, 30, 2, TRUE),
+(12, 'Digital Marketing Intern',     'Marketing', 'WFO',    1.90, 35, 2, TRUE),
+(12, 'Sales Operations Intern',      'Marketing', 'WFO',    1.60, 40, 1, FALSE),
+(13, 'Fullstack Python Intern',      'IT',        'Hybrid', 4.20, 30, 2, TRUE),
+(13, 'DevOps Intern',                'IT',        'WFH',    3.60, 22, 1, TRUE),
+(14, 'Copywriter Intern',            'Marketing', 'WFH',    1.40, 20, 2, TRUE),
+(14, 'Illustrator Intern',           'Desain',    'Hybrid', 2.00, 26, 1, TRUE),
+(15, 'Tax & Audit Intern',           'Keuangan',  'WFO',    1.75, 42, 2, TRUE),
+(15, 'Admin Keuangan Intern',        'Keuangan',  'WFO',    1.10, 40, 1, TRUE),
+(16, 'Payroll & Budgeting Intern',   'Keuangan',  'Hybrid', 2.50, 30, 2, TRUE),
+(16, 'Junior Auditor Intern',        'Keuangan',  'WFO',    2.90, 38, 1, TRUE),
+(17, 'Mobile Developer Intern',      'IT',        'Hybrid', 3.30, 28, 2, TRUE),
+(17, 'Product Designer Intern',      'Desain',    'WFH',    3.10, 24, 1, TRUE),
+(18, 'SEO Specialist Intern',        'Marketing', 'Hybrid', 1.30, 34, 2, TRUE),
+(18, 'PR & Event Intern',            'Marketing', 'WFO',    0.90, 45, 2, FALSE);

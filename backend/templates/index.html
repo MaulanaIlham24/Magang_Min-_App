@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Rekomendasi Magang — Fuzzy Tahani</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-700 to-blue-600 text-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Rekomendasi Lowongan Magang</h1>
+        <p class="text-indigo-100 text-sm mt-0.5">Metode Fuzzy Database Model Tahani (Partisi Ruspini)</p>
+      </div>
+      <div id="navAuthArea" class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+        <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/15 text-xs font-medium">
+          Flask &bull; MySQL &bull; Chart.js
+        </span>
+        <a href="/login" class="inline-flex items-center px-3 py-1.5 rounded-full bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-semibold transition shadow-sm">
+          Masuk / Daftar
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Toast Notifikasi Global -->
+    <div id="toastBox" class="hidden rounded-xl border px-4 py-3 text-sm font-medium flex items-center justify-between gap-3">
+      <span id="toastText"></span>
+      <a id="toastAction" href="/login" class="hidden shrink-0 px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Masuk / Daftar</a>
+    </div>
+
+    <!-- Panel Pencarian & Filter -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <h2 class="text-lg font-semibold text-slate-800">Kriteria Pencarian</h2>
+        <span class="text-xs text-slate-500">Pilih minimal 1 kriteria fuzzy (yang tidak dibutuhkan pilih <b>Abaikan</b>)</span>
+      </div>
+
+      <form id="formRekomendasi" class="space-y-5">
+        <!-- Filter Crisp -->
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">1. Filter Data Pasti (SQL / Crisp)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="filterBidang" class="block text-sm font-medium text-slate-700 mb-1">Bidang</label>
+              <select id="filterBidang" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="Semua">Semua Bidang</option>
+              </select>
+            </div>
+            <div>
+              <label for="filterMode" class="block text-sm font-medium text-slate-700 mb-1">Mode Kerja</label>
+              <select id="filterMode" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="Semua">Semua Mode</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kriteria Fuzzy -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">2. Kriteria Fuzzy Tahani</p>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+              <button type="button" id="btnModeSederhana" class="px-3 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition">
+                Sederhana
+              </button>
+              <button type="button" id="btnModeCampuran" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">
+                Query Campuran (AND/OR)
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel Mode Sederhana -->
+          <div id="panelModeSederhana" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="fUangSaku" class="block text-sm font-medium text-slate-700 mb-1">Uang Saku</label>
+              <select id="fUangSaku" data-var="uang_saku" class="fuzzy-select w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="Abaikan">Abaikan</option>
+              </select>
+            </div>
+            <div>
+              <label for="fJarak" class="block text-sm font-medium text-slate-700 mb-1">Jarak dari Kampus</label>
+              <select id="fJarak" data-var="jarak_km" class="fuzzy-select w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="Abaikan">Abaikan</option>
+              </select>
+            </div>
+            <div>
+              <label for="fJamKerja" class="block text-sm font-medium text-slate-700 mb-1">Jam Kerja / Minggu</label>
+              <select id="fJamKerja" data-var="jam_kerja" class="fuzzy-select w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="Abaikan">Abaikan</option>
+              </select>
+            </div>
+            <div>
+              <label for="fRating" class="block text-sm font-medium text-slate-700 mb-1">Rating Perusahaan</label>
+              <select id="fRating" data-var="rating" class="fuzzy-select w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="Abaikan">Abaikan</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Panel Mode Query Campuran -->
+          <div id="panelModeCampuran" class="hidden space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-slate-600">
+                Susun logika bersarang <b class="text-indigo-700">AND</b> (MIN) dan <b class="text-amber-700">OR</b> (MAX).
+              </p>
+              <button type="button" id="btnPresetCampuran" class="px-2.5 py-1 rounded-lg border border-indigo-300 bg-white text-indigo-700 text-xs font-semibold hover:bg-indigo-50 transition">
+                Contoh Demo: (Saku Tinggi AND Jarak Dekat) OR Rating Tinggi
+              </button>
+            </div>
+
+            <div id="queryBuilderRoot" class="space-y-2"></div>
+
+            <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs text-slate-700">
+              <span class="font-semibold text-slate-500">Preview Rumus: </span>
+              <span id="queryPreviewText" class="font-mono text-indigo-700">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Operator & Tombol -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
+          <div id="operatorSederhanaWrap" class="flex items-center gap-3 flex-wrap">
+            <span class="text-sm font-medium text-slate-700">Operator Logika:</span>
+            <label class="inline-flex items-center gap-1.5 text-sm cursor-pointer bg-slate-100 px-3 py-1.5 rounded-lg hover:bg-slate-200 transition">
+              <input type="radio" name="operator" value="AND" checked class="text-indigo-600 focus:ring-indigo-500" />
+              <span><b>AND</b> (MIN — Ketat)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-sm cursor-pointer bg-slate-100 px-3 py-1.5 rounded-lg hover:bg-slate-200 transition">
+              <input type="radio" name="operator" value="OR" class="text-indigo-600 focus:ring-indigo-500" />
+              <span><b>OR</b> (MAX — Fleksibel)</span>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnReset" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
+              Reset
+            </button>
+            <button type="submit" id="btnCari" class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-sm">
+              Cari Rekomendasi
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Alert Error -->
+      <div id="alertBox" class="hidden mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></div>
+    </section>
+
+    <!-- Ringkasan Statistik -->
+    <section id="summarySection" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Kandidat Aktif (SQL)</p>
+        <p id="statTotal" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Direkomendasikan (&alpha; &gt; 0)</p>
+        <p id="statCocok" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Dieliminasi (&alpha; = 0)</p>
+        <p id="statEliminasi" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Operator Digunakan</p>
+        <p id="statOperator" class="text-2xl font-bold text-indigo-600 mt-1">-</p>
+      </div>
+    </section>
+
+    <!-- Hasil Rekomendasi -->
+    <section id="hasilSection" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold text-slate-800">Hasil Peringkat Rekomendasi</h2>
+        <p id="labelKriteriaAktif" class="text-xs text-slate-500"></p>
+      </div>
+
+      <div id="hasilContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <!-- Bagian Dieliminasi (Collapsible) -->
+      <details id="eliminasiWrapper" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <summary class="cursor-pointer px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between">
+          <span id="eliminasiSummaryText">Lihat daftar lowongan yang dieliminasi</span>
+          <span class="text-xs text-slate-400">Klik untuk buka/tutup</span>
+        </summary>
+        <div class="overflow-x-auto border-t border-slate-100">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-2.5">Perusahaan</th>
+                <th class="px-4 py-2.5">Posisi</th>
+                <th class="px-4 py-2.5">Alasan Eliminasi</th>
+              </tr>
+            </thead>
+            <tbody id="eliminasiBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- Visualisasi Kurva Keanggotaan Fuzzy -->
+    <section id="kurvaSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">Visualisasi Kurva Fungsi Keanggotaan</h2>
+          <p id="kurvaSubtitle" class="text-xs text-slate-500">Data kurva diambil langsung dari tabel <code class="bg-slate-100 px-1 rounded">fuzzy_variabel</code> di MySQL.</p>
+        </div>
+        <div id="kurvaTabs" class="flex flex-wrap gap-1.5">
+          <button data-var="uang_saku" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white">Uang Saku</button>
+          <button data-var="jarak_km" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Jarak</button>
+          <button data-var="jam_kerja" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Jam Kerja</button>
+          <button data-var="rating" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Rating</button>
+        </div>
+      </div>
+
+      <div id="plotInfo" class="hidden mb-3 flex items-center justify-between bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-lg px-3 py-2 text-xs">
+        <span id="plotInfoText"></span>
+        <button type="button" id="btnClearPlot" class="font-semibold underline hover:text-indigo-950">Hapus penanda</button>
+      </div>
+
+      <div class="relative h-72 w-full">
+        <canvas id="fuzzyChart"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Detail Lowongan -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="flex items-start justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h3 id="modalJudul" class="text-lg font-bold text-slate-800">-</h3>
+          <p id="modalPerusahaan" class="text-sm text-indigo-600 font-medium">-</p>
+        </div>
+        <button id="btnCloseModal" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="modalBody" class="px-6 py-4 space-y-3 text-sm"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 text-right">
+        <button id="btnTutupModal" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-900">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Bookmark Favorit -->
+  <div id="bookmarkModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">Bookmark Lowongan</h3>
+          <p class="text-xs text-slate-500">Daftar lowongan favorit yang kamu simpan</p>
+        </div>
+        <button id="btnCloseBookmark" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="bookmarkBody" class="px-6 py-4 overflow-y-auto space-y-3 text-sm flex-1"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 text-right">
+        <button id="btnTutupBookmark" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-900">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Riwayat Pencarian -->
+  <div id="riwayatModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">Riwayat Pencarian Saya</h3>
+          <p class="text-xs text-slate-500">Menampilkan 20 pencarian terakhir milik akunmu</p>
+        </div>
+        <button id="btnCloseRiwayat" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="riwayatBody" class="px-6 py-4 overflow-y-auto space-y-3 text-sm flex-1"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 text-right">
+        <button id="btnTutupRiwayat" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-900">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VAR_META = {
+      uang_saku: { label: "Uang Saku", unit: "juta/bln", min: 0.5, max: 4.5, step: 0.05 },
+      jarak_km:  { label: "Jarak",     unit: "km",       min: 0.0, max: 14.0, step: 0.2 },
+      jam_kerja: { label: "Jam Kerja", unit: "jam/mgg",  min: 15,  max: 50,  step: 0.5 },
+      rating:    { label: "Rating",    unit: "bintang",  min: 2.0, max: 5.0, step: 0.05 },
+    };
+
+    const WARNA_KURVA = ["#ef4444", "#f59e0b", "#10b981"];
+
+    let allKurva = [];
+    let fuzzyChart = null;
+    let activeVar = "uang_saku";
+    let plottedItem = null;
+    let currentUser = null;
+    let bookmarkedIds = new Set();
+    let toastTimer = null;
+    let queryMode = "sederhana";
+    let ekspresiState = {
+      op: "OR",
+      items: [
+        {
+          op: "AND",
+          items: [
+            { var: "uang_saku", set: "Tinggi" },
+            { var: "jarak_km", set: "Dekat" },
+          ],
+        },
+        { var: "rating", set: "Tinggi" },
+      ],
+    };
+
+    function getHimpunanOptions(namaVar) {
+      return allKurva
+        .filter(k => k.nama_variabel === namaVar)
+        .map(k => k.nama_himpunan);
+    }
+
+    function formatEkspresiNode(node) {
+      if (!node || typeof node !== "object") return "-";
+      if ("var" in node && "set" in node) {
+        return `${VAR_META[node.var]?.label || node.var} = ${node.set}`;
+      }
+      if (node.op && Array.isArray(node.items)) {
+        const inner = node.items.map(child => {
+          const txt = formatEkspresiNode(child);
+          return child.op ? `(${txt})` : txt;
+        });
+        return inner.join(` ${String(node.op).toUpperCase()} `);
+      }
+      return "-";
+    }
+
+    function setQueryMode(mode) {
+      queryMode = mode === "campuran" ? "campuran" : "sederhana";
+      const isCampuran = queryMode === "campuran";
+
+      document.getElementById("panelModeSederhana").classList.toggle("hidden", isCampuran);
+      document.getElementById("operatorSederhanaWrap").classList.toggle("hidden", isCampuran);
+      document.getElementById("panelModeCampuran").classList.toggle("hidden", !isCampuran);
+
+      document.getElementById("btnModeSederhana").className = isCampuran
+        ? "px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition"
+        : "px-3 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition";
+      document.getElementById("btnModeCampuran").className = isCampuran
+        ? "px-3 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition"
+        : "px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition";
+
+      if (isCampuran) renderQueryBuilder();
+    }
+
+    function buildGroupElement(group, parentItems = null, indexInParent = -1, depth = 0) {
+      const wrap = document.createElement("div");
+      wrap.className = depth === 0
+        ? "rounded-xl border border-indigo-200 bg-white p-3 space-y-2.5"
+        : "rounded-lg border border-amber-200 bg-amber-50/40 p-2.5 space-y-2 ml-4";
+
+      // Header grup
+      const header = document.createElement("div");
+      header.className = "flex flex-wrap items-center justify-between gap-2";
+
+      const left = document.createElement("div");
+      left.className = "flex items-center gap-2";
+
+      const opSel = document.createElement("select");
+      opSel.className = "rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-indigo-700";
+      opSel.innerHTML = `<option value="AND">AND (MIN)</option><option value="OR">OR (MAX)</option>`;
+      opSel.value = group.op;
+      opSel.addEventListener("change", () => {
+        group.op = opSel.value;
+        document.getElementById("queryPreviewText").textContent = formatEkspresiNode(ekspresiState);
+      });
+
+      const badge = document.createElement("span");
+      badge.className = "text-[11px] font-medium text-slate-500";
+      badge.textContent = depth === 0 ? "Grup Utama" : "Sub-Grup";
+      left.append(opSel, badge);
+
+      const actions = document.createElement("div");
+      actions.className = "flex flex-wrap items-center gap-1.5";
+
+      const btnAddCond = document.createElement("button");
+      btnAddCond.type = "button";
+      btnAddCond.className = "px-2 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 text-[11px] font-semibold hover:bg-indigo-100";
+      btnAddCond.textContent = "+ Kondisi";
+      btnAddCond.addEventListener("click", () => {
+        const defaultVar = "uang_saku";
+        const opts = getHimpunanOptions(defaultVar);
+        group.items.push({ var: defaultVar, set: opts[0] || "Tinggi" });
+        renderQueryBuilder();
+      });
+      actions.appendChild(btnAddCond);
+
+      if (depth < 2) {
+        const btnAddGroup = document.createElement("button");
+        btnAddGroup.type = "button";
+        btnAddGroup.className = "px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 text-[11px] font-semibold hover:bg-amber-100";
+        btnAddGroup.textContent = "+ Grup";
+        btnAddGroup.addEventListener("click", () => {
+          group.items.push({
+            op: group.op === "AND" ? "OR" : "AND",
+            items: [
+              { var: "uang_saku", set: getHimpunanOptions("uang_saku")[0] || "Tinggi" },
+              { var: "rating", set: getHimpunanOptions("rating")[0] || "Tinggi" },
+            ],
+          });
+          renderQueryBuilder();
+        });
+        actions.appendChild(btnAddGroup);
+      }
+
+      if (parentItems && indexInParent >= 0) {
+        const btnDelGroup = document.createElement("button");
+        btnDelGroup.type = "button";
+        btnDelGroup.className = "px-2 py-1 rounded border border-rose-200 bg-white text-rose-600 text-[11px] font-semibold hover:bg-rose-50";
+        btnDelGroup.textContent = "Hapus Grup";
+        btnDelGroup.addEventListener("click", () => {
+          if (parentItems.length <= 1) {
+            showToast("Minimal harus ada 1 kondisi atau grup di dalam ekspresi.", "error");
+            return;
+          }
+          parentItems.splice(indexInParent, 1);
+          renderQueryBuilder();
+        });
+        actions.appendChild(btnDelGroup);
+      }
+
+      header.append(left, actions);
+      wrap.appendChild(header);
+
+      // Isi item dalam grup
+      const listEl = document.createElement("div");
+      listEl.className = "space-y-2";
+
+      group.items.forEach((child, idx) => {
+        if (child.op && Array.isArray(child.items)) {
+          listEl.appendChild(buildGroupElement(child, group.items, idx, depth + 1));
+        } else {
+          const row = document.createElement("div");
+          row.className = "flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5";
+
+          const varSel = document.createElement("select");
+          varSel.className = "rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700";
+          Object.entries(VAR_META).forEach(([vKey, meta]) => {
+            const opt = document.createElement("option");
+            opt.value = vKey;
+            opt.textContent = meta.label;
+            varSel.appendChild(opt);
+          });
+          varSel.value = child.var;
+
+          const setSel = document.createElement("select");
+          setSel.className = "rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700";
+          const fillSetOptions = (vName, currentSet) => {
+            const opts = getHimpunanOptions(vName);
+            setSel.innerHTML = opts.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+            setSel.value = opts.includes(currentSet) ? currentSet : (opts[0] || "");
+            child.set = setSel.value;
+          };
+          fillSetOptions(child.var, child.set);
+
+          varSel.addEventListener("change", () => {
+            child.var = varSel.value;
+            fillSetOptions(child.var, "");
+            document.getElementById("queryPreviewText").textContent = formatEkspresiNode(ekspresiState);
+          });
+          setSel.addEventListener("change", () => {
+            child.set = setSel.value;
+            document.getElementById("queryPreviewText").textContent = formatEkspresiNode(ekspresiState);
+          });
+
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "ml-auto text-xs font-semibold text-rose-600 hover:text-rose-800 px-1.5 py-0.5 rounded hover:bg-rose-50";
+          btnDel.textContent = "Hapus";
+          btnDel.addEventListener("click", () => {
+            if (group.items.length <= 1) {
+              showToast("Minimal harus ada 1 kondisi di dalam grup.", "error");
+              return;
+            }
+            group.items.splice(idx, 1);
+            renderQueryBuilder();
+          });
+
+          const eqLabel = document.createElement("span");
+          eqLabel.className = "text-xs text-slate-400";
+          eqLabel.textContent = "=";
+
+          row.append(varSel, eqLabel, setSel, btnDel);
+          listEl.appendChild(row);
+        }
+      });
+
+      wrap.appendChild(listEl);
+      return wrap;
+    }
+
+    function renderQueryBuilder() {
+      const root = document.getElementById("queryBuilderRoot");
+      if (!root) return;
+      root.innerHTML = "";
+      root.appendChild(buildGroupElement(ekspresiState, null, -1, 0));
+      document.getElementById("queryPreviewText").textContent = formatEkspresiNode(ekspresiState);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showAlert(msg) {
+      const box = document.getElementById("alertBox");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+      } else {
+        box.textContent = msg;
+        box.classList.remove("hidden");
+      }
+    }
+
+    function showToast(msg, type = "success", showLoginBtn = false) {
+      const box = document.getElementById("toastBox");
+      const text = document.getElementById("toastText");
+      const action = document.getElementById("toastAction");
+      text.textContent = msg;
+      action.classList.toggle("hidden", !showLoginBtn);
+
+      if (type === "error") {
+        box.className = "rounded-xl border border-red-200 bg-red-50 text-red-700 px-4 py-3 text-sm font-medium flex items-center justify-between gap-3";
+      } else if (type === "info") {
+        box.className = "rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 px-4 py-3 text-sm font-medium flex items-center justify-between gap-3";
+      } else {
+        box.className = "rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 px-4 py-3 text-sm font-medium flex items-center justify-between gap-3";
+      }
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), showLoginBtn ? 6000 : 3500);
+    }
+
+    function formatKriteriaLabel(kriteria) {
+      if (!kriteria || typeof kriteria !== "object" || Array.isArray(kriteria)) return "-";
+      const keys = Object.keys(kriteria);
+      if (keys.length === 0) return "-";
+      if (kriteria.op && Array.isArray(kriteria.items)) {
+        return formatEkspresiNode(kriteria);
+      }
+      const parts = Object.entries(kriteria)
+        .filter(([, v]) => v && v !== "Abaikan")
+        .map(([k, v]) => `${VAR_META[k]?.label || k} = ${v}`);
+      return parts.length > 0 ? parts.join(" • ") : "-";
+    }
+
+    function renderAuthNav() {
+      const nav = document.getElementById("navAuthArea");
+      if (!currentUser) {
+        nav.innerHTML = `
+          <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/15 text-xs font-medium">
+            Flask &bull; MySQL &bull; Chart.js
+          </span>
+          <a href="/login" class="inline-flex items-center px-3 py-1.5 rounded-full bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-semibold transition shadow-sm">
+            Masuk / Daftar
+          </a>
+        `;
+        return;
+      }
+
+      const adminLink = currentUser.role === "admin"
+        ? `<a href="/admin" class="px-3 py-1.5 rounded-full bg-amber-300 text-amber-950 hover:bg-amber-200 text-xs font-semibold transition">Admin</a>`
+        : "";
+
+      nav.innerHTML = `
+        <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/15 text-xs font-medium">
+          Hai, ${escapeHtml(currentUser.nama)}
+        </span>
+        <button id="btnOpenBookmark" type="button" class="px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition">
+          Bookmark (<span id="bookmarkCount">${bookmarkedIds.size}</span>)
+        </button>
+        <button id="btnOpenRiwayat" type="button" class="px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition">
+          Riwayat
+        </button>
+        ${adminLink}
+        <button id="btnLogout" type="button" class="px-3 py-1.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition">
+          Logout
+        </button>
+      `;
+
+      document.getElementById("btnOpenBookmark").addEventListener("click", openBookmarkModal);
+      document.getElementById("btnOpenRiwayat").addEventListener("click", openRiwayatModal);
+      document.getElementById("btnLogout").addEventListener("click", async () => {
+        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+        currentUser = null;
+        bookmarkedIds = new Set();
+        renderAuthNav();
+        syncBookmarkButtons();
+        showToast("Berhasil logout.", "info");
+      });
+    }
+
+    function bookmarkButtonInner(isSaved) {
+      if (isSaved) {
+        return `<svg class="w-3.5 h-3.5 fill-amber-500 text-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg><span>Tersimpan</span>`;
+      }
+      return `<svg class="w-3.5 h-3.5 fill-none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg><span>Simpan</span>`;
+    }
+
+    function syncBookmarkButtons() {
+      const countEl = document.getElementById("bookmarkCount");
+      if (countEl) countEl.textContent = String(bookmarkedIds.size);
+
+      document.querySelectorAll(".btn-bookmark").forEach(btn => {
+        const id = Number(btn.dataset.id);
+        const saved = bookmarkedIds.has(id);
+        btn.innerHTML = bookmarkButtonInner(saved);
+        btn.className = saved
+          ? "btn-bookmark inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition"
+          : "btn-bookmark inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-100 transition";
+      });
+    }
+
+    async function toggleBookmark(idLowongan) {
+      if (!currentUser) {
+        showToast("Silakan login terlebih dahulu untuk menyimpan lowongan ke bookmark.", "info", true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      const isSaved = bookmarkedIds.has(idLowongan);
+      try {
+        const res = await fetch(
+          isSaved ? `/api/bookmark/${idLowongan}` : "/api/bookmark",
+          {
+            method: isSaved ? "DELETE" : "POST",
+            credentials: "same-origin",
+            headers: isSaved ? {} : { "Content-Type": "application/json" },
+            body: isSaved ? undefined : JSON.stringify({ id_lowongan: idLowongan }),
+          }
+        );
+        if (res.status === 401) {
+          currentUser = null;
+          bookmarkedIds = new Set();
+          renderAuthNav();
+          syncBookmarkButtons();
+          showToast("Sesi habis, silakan login kembali.", "info", true);
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Gagal memperbarui bookmark.");
+
+        if (isSaved) {
+          bookmarkedIds.delete(idLowongan);
+          showToast("Lowongan dihapus dari bookmark.", "info");
+        } else {
+          bookmarkedIds.add(idLowongan);
+          showToast("Lowongan disimpan ke bookmark.", "success");
+        }
+        syncBookmarkButtons();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    async function loadAuthAndBookmarks() {
+      try {
+        const meRes = await fetch("/api/auth/me", { credentials: "same-origin" });
+        if (!meRes.ok) {
+          currentUser = null;
+          bookmarkedIds = new Set();
+          renderAuthNav();
+          return;
+        }
+        const meData = await meRes.json();
+        currentUser = meData.user;
+
+        const bmRes = await fetch("/api/bookmark", { credentials: "same-origin" });
+        if (bmRes.ok) {
+          const bmData = await bmRes.json();
+          bookmarkedIds = new Set((bmData.ids || []).map(Number));
+        }
+        renderAuthNav();
+        syncBookmarkButtons();
+      } catch (err) {
+        currentUser = null;
+        renderAuthNav();
+      }
+    }
+
+    async function openBookmarkModal() {
+      const modal = document.getElementById("bookmarkModal");
+      const body = document.getElementById("bookmarkBody");
+      body.innerHTML = `<p class="text-slate-500">Memuat daftar bookmark...</p>`;
+      modal.classList.remove("hidden");
+
+      try {
+        const res = await fetch("/api/bookmark", { credentials: "same-origin" });
+        if (res.status === 401) {
+          modal.classList.add("hidden");
+          showToast("Silakan login terlebih dahulu.", "info", true);
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal memuat bookmark.");
+
+        const items = data.bookmark || [];
+        bookmarkedIds = new Set(items.map(i => Number(i.id_lowongan)));
+        syncBookmarkButtons();
+
+        if (items.length === 0) {
+          body.innerHTML = `<p class="text-center text-slate-500 py-8">Belum ada lowongan tersimpan. Klik tombol <b>Simpan</b> pada hasil rekomendasi.</p>`;
+          return;
+        }
+
+        body.innerHTML = items.map(item => `
+          <div class="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-medium">${escapeHtml(item.bidang)}</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs font-medium">${escapeHtml(item.mode_kerja)}</span>
+                ${!item.status_aktif ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-xs font-semibold">Non-aktif</span>` : ""}
+              </div>
+              <div class="font-bold text-slate-800">${escapeHtml(item.judul_posisi)}</div>
+              <div class="text-xs text-slate-600">${escapeHtml(item.nama_perusahaan)} &bull; ${item.uang_saku} jt &bull; ${item.jarak_km} km &bull; ${item.jam_kerja} j/mgg &bull; Rating ${item.rating}</div>
+              <div class="text-[11px] text-slate-400">Disimpan: ${escapeHtml(item.created_at || "-")}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button data-bm-detail="${item.id_lowongan}" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-medium hover:bg-slate-900">Detail</button>
+              <button data-bm-del="${item.id_lowongan}" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50">Hapus</button>
+            </div>
+          </div>
+        `).join("");
+
+        body.querySelectorAll("[data-bm-detail]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            modal.classList.add("hidden");
+            openDetailModal(Number(btn.dataset.bmDetail));
+          });
+        });
+        body.querySelectorAll("[data-bm-del]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.dataset.bmDel);
+            await toggleBookmark(id);
+            await openBookmarkModal();
+          });
+        });
+      } catch (err) {
+        body.innerHTML = `<p class="text-red-600">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function replayRiwayat(item) {
+      const k = item.kriteria;
+      if (item.operator_logika === "CAMPURAN" && k && k.op && Array.isArray(k.items)) {
+        ekspresiState = JSON.parse(JSON.stringify(k));
+        setQueryMode("campuran");
+        document.getElementById("riwayatModal").classList.add("hidden");
+        document.getElementById("formRekomendasi").scrollIntoView({ behavior: "smooth", block: "start" });
+        const form = document.getElementById("formRekomendasi");
+        if (typeof form.requestSubmit === "function") {
+          form.requestSubmit();
+        } else {
+          document.getElementById("btnCari").click();
+        }
+        return;
+      }
+      setQueryMode("sederhana");
+      
+      if (!k || typeof k !== "object" || Array.isArray(k) || Object.keys(k).some(key => !(key in VAR_META))) {
+        showToast("Riwayat query campuran belum bisa diisi otomatis ke form sederhana.", "info");
+        return;
+      }
+
+      document.getElementById("filterBidang").value = "Semua";
+      document.getElementById("filterMode").value = "Semua";
+      document.querySelectorAll(".fuzzy-select").forEach(sel => {
+        const val = k[sel.dataset.var];
+        const exists = val && [...sel.options].some(o => o.value === val);
+        sel.value = exists ? val : "Abaikan";
+      });
+
+      const op = item.operator_logika === "OR" ? "OR" : "AND";
+      const radio = document.querySelector(`input[name="operator"][value="${op}"]`);
+      if (radio) radio.checked = true;
+
+      document.getElementById("riwayatModal").classList.add("hidden");
+      document.getElementById("formRekomendasi").scrollIntoView({ behavior: "smooth", block: "start" });
+      const form = document.getElementById("formRekomendasi");
+      if (typeof form.requestSubmit === "function") {
+        form.requestSubmit();
+      } else {
+        document.getElementById("btnCari").click();
+      }
+    }
+
+    async function openRiwayatModal() {
+      const modal = document.getElementById("riwayatModal");
+      const body = document.getElementById("riwayatBody");
+      body.innerHTML = `<p class="text-slate-500">Memuat riwayat pencarian...</p>`;
+      modal.classList.remove("hidden");
+
+      try {
+        const res = await fetch("/api/riwayat", { credentials: "same-origin" });
+        if (res.status === 401) {
+          modal.classList.add("hidden");
+          showToast("Silakan login terlebih dahulu.", "info", true);
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal memuat riwayat.");
+
+        const items = data.riwayat || [];
+        if (items.length === 0) {
+          body.innerHTML = `<p class="text-center text-slate-500 py-8">Belum ada riwayat pencarian untuk akun ini.</p>`;
+          return;
+        }
+
+        body.innerHTML = items.map((r, idx) => `
+          <div class="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-bold">${escapeHtml(r.operator_logika)}</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold">${r.jumlah_hasil} hasil</span>
+                <span class="text-xs text-slate-400">${escapeHtml(r.waktu_cari || "-")}</span>
+              </div>
+              <p class="text-sm text-slate-700">${escapeHtml(formatKriteriaLabel(r.kriteria))}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button data-rw-replay="${idx}" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Ulangi</button>
+              <button data-rw-del="${r.id_riwayat}" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50">Hapus</button>
+            </div>
+          </div>
+        `).join("");
+
+        body.querySelectorAll("[data-rw-replay]").forEach(btn => {
+          btn.addEventListener("click", () => replayRiwayat(items[Number(btn.dataset.rwReplay)]));
+        });
+        body.querySelectorAll("[data-rw-del]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.dataset.rwDel);
+            const delRes = await fetch(`/api/riwayat/${id}`, {
+              method: "DELETE",
+              credentials: "same-origin",
+            });
+            if (!delRes.ok) {
+              const errData = await delRes.json().catch(() => ({}));
+              showToast(errData.error || "Gagal menghapus riwayat.", "error");
+              return;
+            }
+            showToast("Riwayat dihapus.", "info");
+            await openRiwayatModal();
+          });
+        });
+      } catch (err) {
+        body.innerHTML = `<p class="text-red-600">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function hitungKeanggotaan(x, k) {
+      const a = Number(k.batas_a);
+      const b = Number(k.batas_b);
+      const c = k.batas_c !== null ? Number(k.batas_c) : null;
+      const d = k.batas_d !== null ? Number(k.batas_d) : null;
+
+      if (k.tipe_kurva === "bahu_kiri") {
+        if (x <= a) return 1;
+        if (x >= b) return 0;
+        return Number(((b - x) / (b - a)).toFixed(4));
+      }
+      if (k.tipe_kurva === "bahu_kanan") {
+        if (x <= a) return 0;
+        if (x >= b) return 1;
+        return Number(((x - a) / (b - a)).toFixed(4));
+      }
+      if (k.tipe_kurva === "segitiga") {
+        if (x <= a || x >= c) return 0;
+        if (x <= b) return Number(((x - a) / (b - a)).toFixed(4));
+        return Number(((c - x) / (c - b)).toFixed(4));
+      }
+      if (x <= a || x >= d) return 0;
+      if (x >= b && x <= c) return 1;
+      if (x < b) return Number(((x - a) / (b - a)).toFixed(4));
+      return Number(((d - x) / (d - c)).toFixed(4));
+    }
+
+    function renderChart(namaVar) {
+      activeVar = namaVar;
+      const meta = VAR_META[namaVar];
+      const kurvaVar = allKurva.filter(k => k.nama_variabel === namaVar);
+
+      document.querySelectorAll(".kurva-tab").forEach(btn => {
+        const aktif = btn.dataset.var === namaVar;
+        btn.className = aktif
+          ? "kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white"
+          : "kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+
+      const datasets = kurvaVar.map((k, idx) => {
+        const points = [];
+        for (let x = meta.min; x <= meta.max + 1e-9; x += meta.step) {
+          const rx = Number(x.toFixed(2));
+          points.push({ x: rx, y: hitungKeanggotaan(rx, k) });
+        }
+        return {
+          label: k.nama_himpunan,
+          data: points,
+          borderColor: WARNA_KURVA[idx % WARNA_KURVA.length],
+          backgroundColor: WARNA_KURVA[idx % WARNA_KURVA.length] + "1a",
+          borderWidth: 2.5,
+          pointRadius: 0,
+          tension: 0,
+          fill: true,
+        };
+      });
+
+      const plotInfo = document.getElementById("plotInfo");
+      if (plottedItem && plottedItem.data_crisp && plottedItem.data_crisp[namaVar] !== undefined) {
+        const xVal = Number(plottedItem.data_crisp[namaVar]);
+        const titik = kurvaVar.map(k => ({
+          x: xVal,
+          y: hitungKeanggotaan(xVal, k),
+          himpunan: k.nama_himpunan,
+        }));
+        datasets.push({
+          label: `${plottedItem.nama_perusahaan} (${xVal})`,
+          data: titik,
+          borderColor: "#312e81",
+          backgroundColor: "#4f46e5",
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          showLine: false,
+        });
+        const ringkas = titik.map(t => `${t.himpunan}: ${t.y}`).join(", ");
+        document.getElementById("plotInfoText").textContent =
+          `Menandai ${plottedItem.nama_perusahaan} (${meta.label} = ${xVal} ${meta.unit}) → μ = { ${ringkas} }`;
+        plotInfo.classList.remove("hidden");
+      } else {
+        plotInfo.classList.add("hidden");
+      }
+
+      const ctx = document.getElementById("fuzzyChart").getContext("2d");
+      if (fuzzyChart) fuzzyChart.destroy();
+
+      fuzzyChart = new Chart(ctx, {
+        type: "line",
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "nearest", intersect: false },
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                title: items => `${meta.label}: ${items[0].parsed.x} ${meta.unit}`,
+                label: item => `${item.dataset.label}: μ = ${item.parsed.y}`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              type: "linear",
+              min: meta.min,
+              max: meta.max,
+              title: { display: true, text: `${meta.label} (${meta.unit})` },
+            },
+            y: {
+              min: 0,
+              max: 1.05,
+              title: { display: true, text: "Derajat Keanggotaan μ(x)" },
+            },
+          },
+        },
+      });
+    }
+
+    async function loadInitialData() {
+      try {
+        const [optRes, kurvaRes] = await Promise.all([
+          fetch("/api/filter-options"),
+          fetch("/api/fuzzy/kurva"),
+          loadAuthAndBookmarks(),
+        ]);
+        const optData = await optRes.json();
+        const kurvaData = await kurvaRes.json();
+
+        const bidangEl = document.getElementById("filterBidang");
+        (optData.bidang || []).forEach(b => {
+          const opt = document.createElement("option");
+          opt.value = b;
+          opt.textContent = b;
+          bidangEl.appendChild(opt);
+        });
+
+        const modeEl = document.getElementById("filterMode");
+        (optData.mode_kerja || []).forEach(m => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m;
+          modeEl.appendChild(opt);
+        });
+
+        allKurva = kurvaData.kurva || [];
+        document.querySelectorAll(".fuzzy-select").forEach(sel => {
+          const namaVar = sel.dataset.var;
+          allKurva
+            .filter(k => k.nama_variabel === namaVar)
+            .forEach(k => {
+              const opt = document.createElement("option");
+              opt.value = k.nama_himpunan;
+              opt.textContent = k.nama_himpunan;
+              sel.appendChild(opt);
+            });
+        });
+
+        document.getElementById("fUangSaku").value = "Tinggi";
+        document.getElementById("fJarak").value = "Dekat";
+        document.getElementById("fJamKerja").value = "Ringan";
+        document.getElementById("fRating").value = "Abaikan";
+
+        renderChart("uang_saku");
+      } catch (err) {
+        showAlert("Gagal memuat data awal dari server. Pastikan Flask dan MySQL aktif.");
+      }
+    }
+
+    function renderHasil(data) {
+      const meta = data.meta;
+      const hasil = data.hasil || [];
+      const eliminasi = data.dieliminasi || [];
+
+      document.getElementById("statTotal").textContent = meta.total_kandidat_sql;
+      document.getElementById("statCocok").textContent = meta.total_direkomendasikan;
+      document.getElementById("statEliminasi").textContent = eliminasi.length;
+      document.getElementById("statOperator").textContent = meta.operator;
+      document.getElementById("summarySection").classList.remove("hidden");
+
+      document.getElementById("labelKriteriaAktif").textContent =
+        "Kriteria aktif: " + meta.kriteria_aktif.map(s => {
+          const [v, h] = s.split("=");
+          return `${VAR_META[v]?.label || v} = ${h}`;
+        }).join(" • ");
+
+      const container = document.getElementById("hasilContainer");
+      container.innerHTML = "";
+
+      if (hasil.length === 0) {
+        container.innerHTML = `
+          <div class="md:col-span-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-6 text-center text-sm">
+            Tidak ada lowongan yang cocok (semua menghasilkan skor 0). Coba ganti operator ke <b>OR</b> atau longgarkan kriteria.
+          </div>`;
+      } else {
+        hasil.forEach(item => {
+          const isSaved = bookmarkedIds.has(Number(item.id_lowongan));
+          const muBadges = Object.entries(item.detail_mu).map(([v, info]) => {
+            const isPenentu = (item.penentu_fire_strength || []).includes(v);
+            const cls = isPenentu
+              ? "bg-indigo-100 text-indigo-800 border-indigo-300 font-semibold"
+              : "bg-slate-100 text-slate-700 border-slate-200";
+            const baseVar = v.split("__")[0];
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded border text-xs ${cls}">
+              ${escapeHtml(VAR_META[baseVar]?.label || baseVar)} (${escapeHtml(info.himpunan)}): μ=${info.mu}
+            </span>`;
+          }).join(" ");
+
+          const card = document.createElement("article");
+          card.className = "bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4";
+          card.innerHTML = `
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded-full text-xs font-bold ${item.peringkat === 1 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">
+                      #${item.peringkat}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">${escapeHtml(item.bidang)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">${escapeHtml(item.mode_kerja)}</span>
+                  </div>
+                  <h3 class="font-bold text-slate-800 text-base">${escapeHtml(item.judul_posisi)}</h3>
+                  <p class="text-sm text-slate-600">${escapeHtml(item.nama_perusahaan)}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-2xl font-extrabold text-indigo-600">${item.persentase_cocok}%</div>
+                  <div class="text-[11px] text-slate-500">&alpha; = ${item.fire_strength}</div>
+                </div>
+              </div>
+
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                <div class="bg-indigo-600 h-2 rounded-full transition-all" style="width: ${Math.min(100, item.persentase_cocok)}%"></div>
+              </div>
+
+              <div class="grid grid-cols-4 gap-2 text-center bg-slate-50 rounded-lg p-2 text-xs">
+                <div>
+                  <div class="text-slate-400">Uang Saku</div>
+                  <div class="font-semibold text-slate-700">${item.data_crisp.uang_saku} jt</div>
+                </div>
+                <div>
+                  <div class="text-slate-400">Jarak</div>
+                  <div class="font-semibold text-slate-700">${item.data_crisp.jarak_km} km</div>
+                </div>
+                <div>
+                  <div class="text-slate-400">Jam/Mgg</div>
+                  <div class="font-semibold text-slate-700">${item.data_crisp.jam_kerja} j</div>
+                </div>
+                <div>
+                  <div class="text-slate-400">Rating</div>
+                  <div class="font-semibold text-slate-700">${item.data_crisp.rating}</div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex flex-wrap gap-1.5">${muBadges}</div>
+                <p class="text-[11px] text-slate-400">Rata-rata μ (tie-breaker): ${item.rata_mu}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <button type="button" data-id="${item.id_lowongan}" class="btn-bookmark inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs transition ${isSaved ? 'border-amber-300 bg-amber-50 text-amber-700 font-semibold hover:bg-amber-100' : 'border-slate-300 bg-white text-slate-600 font-medium hover:bg-slate-100'}">
+                ${bookmarkButtonInner(isSaved)}
+              </button>
+              <div class="flex items-center gap-2">
+                <button type="button" class="btn-plot px-3 py-1.5 rounded-lg border border-indigo-200 text-indigo-700 text-xs font-medium hover:bg-indigo-50 transition">
+                  Tandai di Kurva
+                </button>
+                <button type="button" class="btn-detail px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-medium hover:bg-slate-900 transition">
+                  Lihat Detail
+                </button>
+              </div>
+            </div>
+          `;
+
+          card.querySelector(".btn-bookmark").addEventListener("click", () => toggleBookmark(Number(item.id_lowongan)));
+          card.querySelector(".btn-plot").addEventListener("click", () => {
+            plottedItem = item;
+            renderChart(activeVar);
+            document.getElementById("kurvaSection").scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+          card.querySelector(".btn-detail").addEventListener("click", () => openDetailModal(item.id_lowongan));
+          container.appendChild(card);
+        });
+      }
+
+      document.getElementById("eliminasiSummaryText").textContent =
+        `Lowongan yang dieliminasi karena α = 0 (${eliminasi.length} data)`;
+      const tbody = document.getElementById("eliminasiBody");
+      tbody.innerHTML = eliminasi.length === 0
+        ? `<tr><td colspan="3" class="px-4 py-3 text-slate-500 text-center">Tidak ada lowongan yang dieliminasi.</td></tr>`
+        : eliminasi.map(e => `
+            <tr>
+              <td class="px-4 py-2 font-medium text-slate-700">${escapeHtml(e.nama_perusahaan)}</td>
+              <td class="px-4 py-2 text-slate-600">${escapeHtml(e.judul_posisi)}</td>
+              <td class="px-4 py-2 text-rose-600 text-xs">${escapeHtml(e.alasan)}</td>
+            </tr>`).join("");
+
+      document.getElementById("hasilSection").classList.remove("hidden");
+    }
+
+    async function openDetailModal(idLowongan) {
+      const modal = document.getElementById("detailModal");
+      const body = document.getElementById("modalBody");
+      document.getElementById("modalJudul").textContent = "Memuat...";
+      document.getElementById("modalPerusahaan").textContent = "";
+      body.innerHTML = `<p class="text-slate-500">Mengambil data dari server...</p>`;
+      modal.classList.remove("hidden");
+
+      try {
+        const res = await fetch(`/api/lowongan/${idLowongan}`);
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Gagal memuat detail.");
+
+        document.getElementById("modalJudul").textContent = d.judul_posisi;
+        document.getElementById("modalPerusahaan").textContent = d.nama_perusahaan;
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-50 p-3 rounded-lg">
+              <div class="text-xs text-slate-500">Bidang / Mode</div>
+              <div class="font-semibold">${escapeHtml(d.bidang)} &bull; ${escapeHtml(d.mode_kerja)}</div>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg">
+              <div class="text-xs text-slate-500">Kuota</div>
+              <div class="font-semibold">${d.kuota} orang</div>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg">
+              <div class="text-xs text-slate-500">Uang Saku</div>
+              <div class="font-semibold">Rp ${d.uang_saku} juta / bln</div>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg">
+              <div class="text-xs text-slate-500">Jarak</div>
+              <div class="font-semibold">${d.jarak_km} km</div>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg">
+              <div class="text-xs text-slate-500">Jam Kerja</div>
+              <div class="font-semibold">${d.jam_kerja} jam / minggu</div>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg">
+              <div class="text-xs text-slate-500">Rating Perusahaan</div>
+              <div class="font-semibold">${d.rating} / 5.0</div>
+            </div>
+          </div>
+          <div class="pt-1 space-y-1">
+            <p><span class="text-slate-500">Alamat:</span> ${escapeHtml(d.alamat || "-")}</p>
+            <p><span class="text-slate-500">Website:</span> ${d.website ? escapeHtml(d.website) : "-"}</p>
+            <p><span class="text-slate-500">Status:</span> ${d.status_aktif ? "Aktif" : "Non-aktif"}</p>
+          </div>
+        `;
+      } catch (err) {
+        body.innerHTML = `<p class="text-red-600">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function closeAllModals() {
+      document.getElementById("detailModal").classList.add("hidden");
+      document.getElementById("bookmarkModal").classList.add("hidden");
+      document.getElementById("riwayatModal").classList.add("hidden");
+    }
+
+    document.getElementById("formRekomendasi").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAlert("");
+      const btn = document.getElementById("btnCari");
+      btn.disabled = true;
+      btn.textContent = "Menghitung...";
+
+      const payload = {
+        filter_crisp: {
+          bidang: document.getElementById("filterBidang").value,
+          mode_kerja: document.getElementById("filterMode").value,
+        },
+      };
+      if (queryMode === "campuran") {
+        payload.ekspresi = ekspresiState;
+      } else {
+          payload.kriteria_fuzzy = {
+          uang_saku: document.getElementById("fUangSaku").value,
+          jarak_km: document.getElementById("fJarak").value,
+          jam_kerja: document.getElementById("fJamKerja").value,
+          rating: document.getElementById("fRating").value,
+        };
+        payload.operator = document.querySelector('input[name="operator"]:checked').value;
+      };
+
+      try {
+        const res = await fetch("/api/rekomendasi", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(data.error || "Terjadi kesalahan saat memproses rekomendasi.");
+          return;
+        }
+        renderHasil(data);
+      } catch (err) {
+        showAlert("Gagal terhubung ke server Flask. Pastikan server masih berjalan.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Cari Rekomendasi";
+      }
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      document.getElementById("filterBidang").value = "Semua";
+      document.getElementById("filterMode").value = "Semua";
+      document.querySelectorAll(".fuzzy-select").forEach(sel => sel.value = "Abaikan");
+      document.querySelector('input[name="operator"][value="AND"]').checked = true;
+      showAlert("");
+      document.getElementById("summarySection").classList.add("hidden");
+      document.getElementById("hasilSection").classList.add("hidden");
+      plottedItem = null;
+      renderChart(activeVar);
+    });
+
+    document.querySelectorAll(".kurva-tab").forEach(btn => {
+      btn.addEventListener("click", () => renderChart(btn.dataset.var));
+    });
+
+    document.getElementById("btnClearPlot").addEventListener("click", () => {
+      plottedItem = null;
+      renderChart(activeVar);
+    });
+
+    ["btnCloseModal", "btnTutupModal"].forEach(id =>
+      document.getElementById(id).addEventListener("click", () => document.getElementById("detailModal").classList.add("hidden"))
+    );
+    ["btnCloseBookmark", "btnTutupBookmark"].forEach(id =>
+      document.getElementById(id).addEventListener("click", () => document.getElementById("bookmarkModal").classList.add("hidden"))
+    );
+    ["btnCloseRiwayat", "btnTutupRiwayat"].forEach(id =>
+      document.getElementById(id).addEventListener("click", () => document.getElementById("riwayatModal").classList.add("hidden"))
+    );
+
+    ["detailModal", "bookmarkModal", "riwayatModal"].forEach(id => {
+      document.getElementById(id).addEventListener("click", (e) => {
+        if (e.target.id === id) document.getElementById(id).classList.add("hidden");
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllModals();
+    });
+    document.getElementById("btnModeSederhana").addEventListener("click", () => setQueryMode("sederhana"));
+    document.getElementById("btnModeCampuran").addEventListener("click", () => setQueryMode("campuran"));
+    document.getElementById("btnPresetCampuran").addEventListener("click", () => {
+    
+      ekspresiState = {
+        op: "OR",
+        items: [
+          {
+            op: "AND",
+            items: [
+              { var: "uang_saku", set: "Tinggi" },
+              { var: "jarak_km", set: "Dekat" },
+            ],
+          },
+          { var: "rating", set: "Tinggi" },
+        ],
+      };
+      renderQueryBuilder();
+    });
+    document.addEventListener("DOMContentLoaded", loadInitialData);
+  </script>
+</body>
+</html>

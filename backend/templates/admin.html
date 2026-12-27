@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Admin — Rekomendasi Magang Fuzzy Tahani</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-700 to-blue-600 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Dashboard Admin</h1>
+        <p class="text-indigo-100 text-xs mt-0.5">
+          Masuk sebagai <span id="adminNama" class="font-semibold">Admin</span> (<span id="adminEmail">-</span>)
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium transition">
+          Lihat Web Publik
+        </a>
+        <button id="btnLogout" class="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-xs font-semibold transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- Toast Notifikasi -->
+    <div id="toastBox" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <!-- Kartu Ringkasan -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Total Lowongan</p>
+        <p id="statLowonganTotal" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Lowongan Aktif</p>
+        <p id="statLowonganAktif" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Non-aktif</p>
+        <p id="statLowonganNonaktif" class="text-2xl font-bold text-slate-400 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500">Total Perusahaan</p>
+        <p id="statPerusahaanTotal" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- Tab Navigasi -->
+    <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+      <button data-tab="lowongan" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white">
+        Lowongan Magang
+      </button>
+      <button data-tab="perusahaan" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">
+        Perusahaan
+      </button>
+      <button data-tab="kurva" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">
+        Parameter Kurva Fuzzy
+      </button>
+      <button data-tab="riwayat" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">
+        Riwayat Pencarian
+      </button>
+    </div>
+
+    <!-- PANEL 1: LOWONGAN -->
+    <section id="panel-lowongan" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="searchLowongan" type="text" placeholder="Cari posisi, perusahaan, bidang..." class="w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500" />
+          <select id="filterStatusLowongan" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm">
+            <option value="semua">Semua Status</option>
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Non-aktif</option>
+          </select>
+        </div>
+        <button id="btnTambahLowongan" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+          + Tambah Lowongan
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">ID</th>
+              <th class="px-4 py-3">Posisi &amp; Perusahaan</th>
+              <th class="px-4 py-3">Bidang / Mode</th>
+              <th class="px-4 py-3">Uang Saku</th>
+              <th class="px-4 py-3">Jam/Mgg</th>
+              <th class="px-4 py-3">Kuota</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyLowongan" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANEL 2: PERUSAHAAN -->
+    <section id="panel-perusahaan" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <input id="searchPerusahaan" type="text" placeholder="Cari nama atau alamat perusahaan..." class="w-72 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500" />
+        <button id="btnTambahPerusahaan" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+          + Tambah Perusahaan
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">ID</th>
+              <th class="px-4 py-3">Perusahaan &amp; Alamat</th>
+              <th class="px-4 py-3">Jarak</th>
+              <th class="px-4 py-3">Rating</th>
+              <th class="px-4 py-3">Website</th>
+              <th class="px-4 py-3">Lowongan</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPerusahaan" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANEL 3: KURVA FUZZY -->
+    <section id="panel-kurva" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-800">Preview Kurva Fuzzy Saat Ini</h2>
+            <p class="text-xs text-slate-500">Perubahan batas kurva langsung memengaruhi perhitungan di halaman pencarian.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-var="uang_saku" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white">Uang Saku</button>
+            <button data-var="jarak_km" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Jarak</button>
+            <button data-var="jam_kerja" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Jam Kerja</button>
+            <button data-var="rating" class="kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Rating</button>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="adminFuzzyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Variabel</th>
+                <th class="px-4 py-3">Himpunan</th>
+                <th class="px-4 py-3">Tipe Kurva</th>
+                <th class="px-4 py-3">Batas A</th>
+                <th class="px-4 py-3">Batas B</th>
+                <th class="px-4 py-3">Batas C</th>
+                <th class="px-4 py-3">Batas D</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyKurva" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: RIWAYAT PENCARIAN -->
+    <section id="panel-riwayat" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <input id="searchRiwayat" type="text" placeholder="Cari pengguna, email, operator, kriteria..." class="w-80 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500" />
+        <button id="btnRefreshRiwayat" type="button" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+          Muat Ulang
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">ID</th>
+              <th class="px-4 py-3">Waktu</th>
+              <th class="px-4 py-3">Pengguna</th>
+              <th class="px-4 py-3">Kriteria</th>
+              <th class="px-4 py-3">Operator</th>
+              <th class="px-4 py-3">Hasil</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyRiwayat" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL LOWONGAN -->
+  <div id="modalLowongan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="titleLowongan" class="text-base font-bold text-slate-800">Tambah Lowongan</h3>
+        <button id="btnCloseLowongan" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <form id="formLowongan" class="p-6 space-y-3 text-sm">
+        <input id="lId" type="hidden" />
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Perusahaan</label>
+          <select id="lPerusahaan" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"></select>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Judul Posisi</label>
+          <input id="lJudul" type="text" required maxlength="100" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Bidang</label>
+            <input id="lBidang" type="text" required maxlength="50" placeholder="IT / Desain / Marketing" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Mode Kerja</label>
+            <select id="lMode" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="WFO">WFO</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="WFH">WFH</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Uang Saku (jt)</label>
+            <input id="lUangSaku" type="number" required min="0" max="99.99" step="0.01" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Jam / Minggu</label>
+            <input id="lJamKerja" type="number" required min="1" max="168" step="1" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Kuota</label>
+            <input id="lKuota" type="number" required min="1" max="999" step="1" value="1" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 pt-1 cursor-pointer">
+          <input id="lAktif" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+          <span>Lowongan aktif (tampil di rekomendasi publik)</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button id="btnBatalLowongan" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100">Batal</button>
+          <button id="btnSimpanLowongan" type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PERUSAHAAN -->
+  <div id="modalPerusahaan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="titlePerusahaan" class="text-base font-bold text-slate-800">Tambah Perusahaan</h3>
+        <button id="btnClosePerusahaan" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <form id="formPerusahaan" class="p-6 space-y-3 text-sm">
+        <input id="pId" type="hidden" />
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Nama Perusahaan</label>
+          <input id="pNama" type="text" required maxlength="100" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Jarak dari Kampus (km)</label>
+            <input id="pJarak" type="number" required min="0" max="999.99" step="0.01" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Rating (0.0 – 5.0)</label>
+            <input id="pRating" type="number" required min="0" max="5" step="0.1" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Website (opsional)</label>
+          <input id="pWebsite" type="text" maxlength="150" placeholder="https://contoh.co.id" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Alamat (opsional)</label>
+          <textarea id="pAlamat" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button id="btnBatalPerusahaan" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100">Batal</button>
+          <button id="btnSimpanPerusahaan" type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KURVA FUZZY -->
+  <div id="modalKurva" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="titleKurva" class="text-base font-bold text-slate-800">Edit Kurva Fuzzy</h3>
+        <button id="btnCloseKurva" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <form id="formKurva" class="p-6 space-y-3 text-sm">
+        <input id="kId" type="hidden" />
+        <p id="kLabel" class="font-semibold text-indigo-700 bg-indigo-50 rounded-lg px-3 py-2"></p>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Tipe Kurva</label>
+          <select id="kTipe" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+            <option value="bahu_kiri">bahu_kiri</option>
+            <option value="segitiga">segitiga</option>
+            <option value="trapesium">trapesium</option>
+            <option value="bahu_kanan">bahu_kanan</option>
+          </select>
+        </div>
+        <p id="kurvaRuleHint" class="text-xs text-slate-500"></p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Batas A</label>
+            <input id="kA" type="number" required step="any" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Batas B</label>
+            <input id="kB" type="number" required step="any" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div id="wrapKC">
+            <label class="block font-medium text-slate-700 mb-1">Batas C</label>
+            <input id="kC" type="number" step="any" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div id="wrapKD">
+            <label class="block font-medium text-slate-700 mb-1">Batas D</label>
+            <input id="kD" type="number" step="any" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button id="btnBatalKurva" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100">Batal</button>
+          <button id="btnSimpanKurva" type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const VAR_META = {
+      uang_saku: { label: "Uang Saku", unit: "juta/bln" },
+      jarak_km:  { label: "Jarak",     unit: "km" },
+      jam_kerja: { label: "Jam Kerja", unit: "jam/mgg" },
+      rating:    { label: "Rating",    unit: "bintang" },
+    };
+    const WARNA_KURVA = ["#ef4444", "#f59e0b", "#10b981"];
+
+    let stateLowongan = [];
+    let statePerusahaan = [];
+    let stateKurva = [];
+    let stateRiwayat = [];
+    let activeVar = "uang_saku";
+    let adminChart = null;
+    let toastTimer = null;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg, type = "success") {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.className = type === "error"
+        ? "rounded-xl border border-red-200 bg-red-50 text-red-700 px-4 py-3 text-sm font-medium"
+        : "rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 px-4 py-3 text-sm font-medium";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 4000);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(url, {
+        ...options,
+        credentials: "same-origin",
+        headers,
+      });
+      if (res.status === 401) {
+        window.location.href = "/login";
+        throw new Error("Sesi berakhir, silakan login ulang.");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Terjadi kesalahan (HTTP ${res.status}).`);
+      }
+      return data;
+    }
+
+    function hitungKeanggotaan(x, k) {
+      const a = Number(k.batas_a);
+      const b = Number(k.batas_b);
+      const c = k.batas_c !== null ? Number(k.batas_c) : null;
+      const d = k.batas_d !== null ? Number(k.batas_d) : null;
+
+      if (k.tipe_kurva === "bahu_kiri") {
+        if (x <= a) return 1;
+        if (x >= b) return 0;
+        return Number(((b - x) / (b - a)).toFixed(4));
+      }
+      if (k.tipe_kurva === "bahu_kanan") {
+        if (x <= a) return 0;
+        if (x >= b) return 1;
+        return Number(((x - a) / (b - a)).toFixed(4));
+      }
+      if (k.tipe_kurva === "segitiga") {
+        if (x <= a || x >= c) return 0;
+        if (x <= b) return Number(((x - a) / (b - a)).toFixed(4));
+        return Number(((c - x) / (c - b)).toFixed(4));
+      }
+      if (x <= a || x >= d) return 0;
+      if (x >= b && x <= c) return 1;
+      if (x < b) return Number(((x - a) / (b - a)).toFixed(4));
+      return Number(((d - x) / (d - c)).toFixed(4));
+    }
+
+    function updateStats() {
+      const aktif = stateLowongan.filter(l => l.status_aktif).length;
+      document.getElementById("statLowonganTotal").textContent = stateLowongan.length;
+      document.getElementById("statLowonganAktif").textContent = aktif;
+      document.getElementById("statLowonganNonaktif").textContent = stateLowongan.length - aktif;
+      document.getElementById("statPerusahaanTotal").textContent = statePerusahaan.length;
+    }
+
+    function renderLowongan() {
+      const q = document.getElementById("searchLowongan").value.trim().toLowerCase();
+      const status = document.getElementById("filterStatusLowongan").value;
+      const filtered = stateLowongan.filter(l => {
+        if (status === "aktif" && !l.status_aktif) return false;
+        if (status === "nonaktif" && l.status_aktif) return false;
+        if (!q) return true;
+        return (
+          l.judul_posisi.toLowerCase().includes(q) ||
+          l.nama_perusahaan.toLowerCase().includes(q) ||
+          l.bidang.toLowerCase().includes(q)
+        );
+      });
+
+      const tbody = document.getElementById("tbodyLowongan");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Tidak ada data lowongan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(l => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 text-slate-500">#${l.id_lowongan}</td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(l.judul_posisi)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(l.nama_perusahaan)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-medium">${escapeHtml(l.bidang)}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-medium ml-1">${escapeHtml(l.mode_kerja)}</span>
+          </td>
+          <td class="px-4 py-3">${l.uang_saku} jt</td>
+          <td class="px-4 py-3">${l.jam_kerja} j</td>
+          <td class="px-4 py-3">${l.kuota}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${l.status_aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+              ${l.status_aktif ? 'Aktif' : 'Non-aktif'}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+            <button data-edit-lowongan="${l.id_lowongan}" class="px-2.5 py-1 rounded border border-indigo-200 text-indigo-700 text-xs font-medium hover:bg-indigo-50">Edit</button>
+            <button data-del-lowongan="${l.id_lowongan}" class="px-2.5 py-1 rounded border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-edit-lowongan]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = stateLowongan.find(x => x.id_lowongan === Number(btn.dataset.editLowongan));
+          if (item) openLowonganModal(item);
+        });
+      });
+      tbody.querySelectorAll("[data-del-lowongan]").forEach(btn => {
+        btn.addEventListener("click", () => hapusLowongan(Number(btn.dataset.delLowongan)));
+      });
+    }
+
+    function renderPerusahaan() {
+      const q = document.getElementById("searchPerusahaan").value.trim().toLowerCase();
+      const filtered = statePerusahaan.filter(p => {
+        if (!q) return true;
+        return (
+          p.nama_perusahaan.toLowerCase().includes(q) ||
+          (p.alamat || "").toLowerCase().includes(q)
+        );
+      });
+
+      const tbody = document.getElementById("tbodyPerusahaan");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada data perusahaan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 text-slate-500">#${p.id_perusahaan}</td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(p.nama_perusahaan)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(p.alamat || "-")}</div>
+          </td>
+          <td class="px-4 py-3">${p.jarak_km} km</td>
+          <td class="px-4 py-3 font-medium">${p.rating}</td>
+          <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(p.website || "-")}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-medium">${p.jumlah_lowongan} posisi</span>
+          </td>
+          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+            <button data-edit-perusahaan="${p.id_perusahaan}" class="px-2.5 py-1 rounded border border-indigo-200 text-indigo-700 text-xs font-medium hover:bg-indigo-50">Edit</button>
+            <button data-del-perusahaan="${p.id_perusahaan}" class="px-2.5 py-1 rounded border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-edit-perusahaan]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = statePerusahaan.find(x => x.id_perusahaan === Number(btn.dataset.editPerusahaan));
+          if (item) openPerusahaanModal(item);
+        });
+      });
+      tbody.querySelectorAll("[data-del-perusahaan]").forEach(btn => {
+        btn.addEventListener("click", () => hapusPerusahaan(Number(btn.dataset.delPerusahaan)));
+      });
+    }
+
+    function renderKurvaTable() {
+      const tbody = document.getElementById("tbodyKurva");
+      tbody.innerHTML = stateKurva.map(k => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-medium text-slate-700">${escapeHtml(VAR_META[k.nama_variabel]?.label || k.nama_variabel)}</td>
+          <td class="px-4 py-3">${escapeHtml(k.nama_himpunan)}</td>
+          <td class="px-4 py-3"><code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">${escapeHtml(k.tipe_kurva)}</code></td>
+          <td class="px-4 py-3">${k.batas_a}</td>
+          <td class="px-4 py-3">${k.batas_b}</td>
+          <td class="px-4 py-3">${k.batas_c ?? "-"}</td>
+          <td class="px-4 py-3">${k.batas_d ?? "-"}</td>
+          <td class="px-4 py-3 text-right">
+            <button data-edit-kurva="${k.id_var}" class="px-2.5 py-1 rounded border border-indigo-200 text-indigo-700 text-xs font-medium hover:bg-indigo-50">Edit</button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-edit-kurva]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = stateKurva.find(x => x.id_var === Number(btn.dataset.editKurva));
+          if (item) openKurvaModal(item);
+        });
+      });
+    }
+
+    function renderKurvaChart(namaVar) {
+      activeVar = namaVar;
+      document.querySelectorAll(".kurva-tab").forEach(btn => {
+        const aktif = btn.dataset.var === namaVar;
+        btn.className = aktif
+          ? "kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white"
+          : "kurva-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+
+      const meta = VAR_META[namaVar];
+      const kurvaVar = stateKurva.filter(k => k.nama_variabel === namaVar);
+      if (kurvaVar.length === 0) return;
+
+      const allBounds = kurvaVar.flatMap(k =>
+        [k.batas_a, k.batas_b, k.batas_c, k.batas_d].filter(v => v !== null).map(Number)
+      );
+      const minB = Math.min(...allBounds);
+      const maxB = Math.max(...allBounds);
+      const pad = Math.max(0.5, (maxB - minB) * 0.15);
+      const xMin = minB >= 0 ? Math.max(0, Number((minB - pad).toFixed(2))) : Number((minB - pad).toFixed(2));
+      const xMax = Number((maxB + pad).toFixed(2));
+
+      const datasets = kurvaVar.map((k, idx) => {
+        const xs = [xMin, k.batas_a, k.batas_b, k.batas_c, k.batas_d, xMax]
+          .filter(v => v !== null)
+          .map(Number)
+          .sort((p, q) => p - q);
+        const uniqueXs = [...new Set(xs)];
+        const points = uniqueXs.map(x => ({ x, y: hitungKeanggotaan(x, k) }));
+        return {
+          label: k.nama_himpunan,
+          data: points,
+          borderColor: WARNA_KURVA[idx % WARNA_KURVA.length],
+          backgroundColor: WARNA_KURVA[idx % WARNA_KURVA.length] + "1a",
+          borderWidth: 2.5,
+          pointRadius: 3,
+          tension: 0,
+          fill: true,
+        };
+      });
+
+      const ctx = document.getElementById("adminFuzzyChart").getContext("2d");
+      if (adminChart) adminChart.destroy();
+      adminChart = new Chart(ctx, {
+        type: "line",
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "top" } },
+          scales: {
+            x: { type: "linear", min: xMin, max: xMax, title: { display: true, text: `${meta.label} (${meta.unit})` } },
+            y: { min: 0, max: 1.05, title: { display: true, text: "μ(x)" } },
+          },
+        },
+      });
+    }
+
+    function fillPerusahaanDropdown(selectedId = null) {
+      const sel = document.getElementById("lPerusahaan");
+      const sorted = [...statePerusahaan].sort((a, b) => a.nama_perusahaan.localeCompare(b.nama_perusahaan));
+      sel.innerHTML = sorted.map(p =>
+        `<option value="${p.id_perusahaan}">${escapeHtml(p.nama_perusahaan)}</option>`
+      ).join("");
+      if (selectedId) sel.value = String(selectedId);
+    }
+
+    function openLowonganModal(item = null) {
+      if (statePerusahaan.length === 0) {
+        showToast("Tambahkan minimal 1 perusahaan terlebih dahulu.", "error");
+        return;
+      }
+      document.getElementById("titleLowongan").textContent = item ? `Edit Lowongan #${item.id_lowongan}` : "Tambah Lowongan";
+      document.getElementById("lId").value = item ? item.id_lowongan : "";
+      fillPerusahaanDropdown(item ? item.id_perusahaan : null);
+      document.getElementById("lJudul").value = item ? item.judul_posisi : "";
+      document.getElementById("lBidang").value = item ? item.bidang : "";
+      document.getElementById("lMode").value = item ? item.mode_kerja : "WFO";
+      document.getElementById("lUangSaku").value = item ? item.uang_saku : "";
+      document.getElementById("lJamKerja").value = item ? item.jam_kerja : "";
+      document.getElementById("lKuota").value = item ? item.kuota : 1;
+      document.getElementById("lAktif").checked = item ? item.status_aktif : true;
+      document.getElementById("modalLowongan").classList.remove("hidden");
+    }
+
+    function openPerusahaanModal(item = null) {
+      document.getElementById("titlePerusahaan").textContent = item ? `Edit Perusahaan #${item.id_perusahaan}` : "Tambah Perusahaan";
+      document.getElementById("pId").value = item ? item.id_perusahaan : "";
+      document.getElementById("pNama").value = item ? item.nama_perusahaan : "";
+      document.getElementById("pJarak").value = item ? item.jarak_km : "";
+      document.getElementById("pRating").value = item ? item.rating : "";
+      document.getElementById("pWebsite").value = item ? (item.website || "") : "";
+      document.getElementById("pAlamat").value = item ? (item.alamat || "") : "";
+      document.getElementById("modalPerusahaan").classList.remove("hidden");
+    }
+
+    function updateKurvaFieldVisibility() {
+      const tipe = document.getElementById("kTipe").value;
+      const wrapC = document.getElementById("wrapKC");
+      const wrapD = document.getElementById("wrapKD");
+      const kC = document.getElementById("kC");
+      const kD = document.getElementById("kD");
+      const hint = document.getElementById("kurvaRuleHint");
+
+      if (tipe === "bahu_kiri" || tipe === "bahu_kanan") {
+        wrapC.classList.add("hidden");
+        wrapD.classList.add("hidden");
+        kC.disabled = true; kC.required = false; kC.value = "";
+        kD.disabled = true; kD.required = false; kD.value = "";
+        hint.textContent = "Aturan: batas_a < batas_b";
+      } else if (tipe === "segitiga") {
+        wrapC.classList.remove("hidden");
+        wrapD.classList.add("hidden");
+        kC.disabled = false; kC.required = true;
+        kD.disabled = true; kD.required = false; kD.value = "";
+        hint.textContent = "Aturan: batas_a < batas_b < batas_c";
+      } else {
+        wrapC.classList.remove("hidden");
+        wrapD.classList.remove("hidden");
+        kC.disabled = false; kC.required = true;
+        kD.disabled = false; kD.required = true;
+        hint.textContent = "Aturan: batas_a < batas_b <= batas_c < batas_d";
+      }
+    }
+
+    function openKurvaModal(item) {
+      document.getElementById("kId").value = item.id_var;
+      document.getElementById("kLabel").textContent =
+        `${VAR_META[item.nama_variabel]?.label || item.nama_variabel} — Himpunan "${item.nama_himpunan}"`;
+      document.getElementById("kTipe").value = item.tipe_kurva;
+      document.getElementById("kA").value = item.batas_a;
+      document.getElementById("kB").value = item.batas_b;
+      document.getElementById("kC").value = item.batas_c ?? "";
+      document.getElementById("kD").value = item.batas_d ?? "";
+      updateKurvaFieldVisibility();
+      document.getElementById("modalKurva").classList.remove("hidden");
+    }
+
+    async function hapusLowongan(id) {
+      if (!confirm(`Yakin ingin menghapus lowongan #${id}?`)) return;
+      try {
+        await apiFetch(`/api/admin/lowongan/${id}`, { method: "DELETE" });
+        showToast(`Lowongan #${id} berhasil dihapus.`);
+        await reloadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    async function hapusPerusahaan(id) {
+      if (!confirm(`Yakin ingin menghapus perusahaan #${id}?`)) return;
+      try {
+        await apiFetch(`/api/admin/perusahaan/${id}`, { method: "DELETE" });
+        showToast(`Perusahaan #${id} berhasil dihapus.`);
+        await reloadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function formatKriteriaAdmin(kriteria) {
+  if (!kriteria || typeof kriteria !== "object") return "-";
+  const parts = Object.entries(kriteria)
+    .filter(([, v]) => v && v !== "Abaikan")
+    .map(([k, v]) => `${VAR_META[k]?.label || k}=${typeof v === "object" ? JSON.stringify(v) : v}`);
+  return parts.length > 0 ? parts.join(", ") : JSON.stringify(kriteria);
+}
+
+function renderRiwayat() {
+  const q = document.getElementById("searchRiwayat").value.trim().toLowerCase();
+  const filtered = stateRiwayat.filter(r => {
+    if (!q) return true;
+    return (
+      (r.nama_user || "").toLowerCase().includes(q) ||
+      (r.email_user || "").toLowerCase().includes(q) ||
+      (r.operator_logika || "").toLowerCase().includes(q) ||
+      formatKriteriaAdmin(r.kriteria).toLowerCase().includes(q)
+    );
+  });
+
+  const tbody = document.getElementById("tbodyRiwayat");
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Belum ada data riwayat pencarian.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3 text-slate-500">#${r.id_riwayat}</td>
+      <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(r.waktu_cari || "-")}</td>
+      <td class="px-4 py-3">
+        <div class="font-medium text-slate-800">${escapeHtml(r.nama_user)}</div>
+        <div class="text-xs text-slate-500">${escapeHtml(r.email_user || r.role_user)}</div>
+      </td>
+      <td class="px-4 py-3 text-xs text-slate-700">${escapeHtml(formatKriteriaAdmin(r.kriteria))}</td>
+      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-semibold">${escapeHtml(r.operator_logika)}</span></td>
+      <td class="px-4 py-3 font-semibold text-emerald-700">${r.jumlah_hasil}</td>
+      <td class="px-4 py-3 text-right">
+        <button data-del-riwayat="${r.id_riwayat}" class="px-2.5 py-1 rounded border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50">Hapus</button>
+      </td>
+    </tr>
+  `).join("");
+
+  tbody.querySelectorAll("[data-del-riwayat]").forEach(btn => {
+    btn.addEventListener("click", () => hapusRiwayatAdmin(Number(btn.dataset.delRiwayat)));
+  });
+}
+
+async function hapusRiwayatAdmin(id) {
+  if (!confirm(`Yakin ingin menghapus log riwayat #${id}?`)) return;
+  try {
+    await apiFetch(`/api/admin/riwayat/${id}`, { method: "DELETE" });
+    showToast(`Riwayat #${id} berhasil dihapus.`);
+    await reloadAll();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+async function reloadAll() {
+  const [lowData, perData, kurData, rwData] = await Promise.all([
+    apiFetch("/api/admin/lowongan"),
+    apiFetch("/api/admin/perusahaan"),
+    apiFetch("/api/admin/fuzzy-kurva"),
+    apiFetch("/api/admin/riwayat"),
+  ]);
+  stateLowongan = lowData.lowongan || [];
+  statePerusahaan = perData.perusahaan || [];
+  stateKurva = kurData.kurva || [];
+  stateRiwayat = rwData.riwayat || [];
+  updateStats();
+  renderLowongan();
+  renderPerusahaan();
+  renderKurvaTable();
+  renderRiwayat();
+  renderKurvaChart(activeVar);
+}
+
+    // Event tab menu utama
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.className = b.dataset.tab === target
+            ? "tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white"
+            : "tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
+        });
+        ["lowongan", "perusahaan", "kurva", "riwayat"].forEach(name => {
+          document.getElementById(`panel-${name}`).classList.toggle("hidden", name !== target);
+        });
+        if (target === "kurva") renderKurvaChart(activeVar);
+      });
+    });
+
+    document.querySelectorAll(".kurva-tab").forEach(btn => {
+      btn.addEventListener("click", () => renderKurvaChart(btn.dataset.var));
+    });
+
+    // Event filter/search
+    document.getElementById("searchLowongan").addEventListener("input", renderLowongan);
+    document.getElementById("filterStatusLowongan").addEventListener("change", renderLowongan);
+    document.getElementById("searchPerusahaan").addEventListener("input", renderPerusahaan);
+    document.getElementById("searchRiwayat").addEventListener("input", renderRiwayat);
+    document.getElementById("btnRefreshRiwayat").addEventListener("click", reloadAll);
+
+    // Event buka/tutup modal
+    document.getElementById("btnTambahLowongan").addEventListener("click", () => openLowonganModal());
+    document.getElementById("btnTambahPerusahaan").addEventListener("click", () => openPerusahaanModal());
+    document.getElementById("kTipe").addEventListener("change", updateKurvaFieldVisibility);
+
+    ["btnCloseLowongan", "btnBatalLowongan"].forEach(id =>
+      document.getElementById(id).addEventListener("click", () => document.getElementById("modalLowongan").classList.add("hidden"))
+    );
+    ["btnClosePerusahaan", "btnBatalPerusahaan"].forEach(id =>
+      document.getElementById(id).addEventListener("click", () => document.getElementById("modalPerusahaan").classList.add("hidden"))
+    );
+    ["btnCloseKurva", "btnBatalKurva"].forEach(id =>
+      document.getElementById(id).addEventListener("click", () => document.getElementById("modalKurva").classList.add("hidden"))
+    );
+
+    // Submit Lowongan
+    document.getElementById("formLowongan").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("lId").value;
+      const payload = {
+        id_perusahaan: Number(document.getElementById("lPerusahaan").value),
+        judul_posisi: document.getElementById("lJudul").value.trim(),
+        bidang: document.getElementById("lBidang").value.trim(),
+        mode_kerja: document.getElementById("lMode").value,
+        uang_saku: Number(document.getElementById("lUangSaku").value),
+        jam_kerja: Number(document.getElementById("lJamKerja").value),
+        kuota: Number(document.getElementById("lKuota").value),
+        status_aktif: document.getElementById("lAktif").checked,
+      };
+      try {
+        await apiFetch(id ? `/api/admin/lowongan/${id}` : "/api/admin/lowongan", {
+          method: id ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+        document.getElementById("modalLowongan").classList.add("hidden");
+        showToast(id ? `Lowongan #${id} berhasil diperbarui.` : "Lowongan baru berhasil ditambahkan.");
+        await reloadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    // Submit Perusahaan
+    document.getElementById("formPerusahaan").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("pId").value;
+      const payload = {
+        nama_perusahaan: document.getElementById("pNama").value.trim(),
+        jarak_km: Number(document.getElementById("pJarak").value),
+        rating: Number(document.getElementById("pRating").value),
+        website: document.getElementById("pWebsite").value.trim(),
+        alamat: document.getElementById("pAlamat").value.trim(),
+      };
+      try {
+        await apiFetch(id ? `/api/admin/perusahaan/${id}` : "/api/admin/perusahaan", {
+          method: id ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+        document.getElementById("modalPerusahaan").classList.add("hidden");
+        showToast(id ? `Perusahaan #${id} berhasil diperbarui.` : "Perusahaan baru berhasil ditambahkan.");
+        await reloadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    // Submit Kurva Fuzzy
+    document.getElementById("formKurva").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("kId").value;
+      const tipe = document.getElementById("kTipe").value;
+      const payload = {
+        tipe_kurva: tipe,
+        batas_a: Number(document.getElementById("kA").value),
+        batas_b: Number(document.getElementById("kB").value),
+        batas_c: (tipe === "segitiga" || tipe === "trapesium") ? Number(document.getElementById("kC").value) : null,
+        batas_d: tipe === "trapesium" ? Number(document.getElementById("kD").value) : null,
+      };
+      try {
+        await apiFetch(`/api/admin/fuzzy-kurva/${id}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        document.getElementById("modalKurva").classList.add("hidden");
+        showToast("Parameter kurva fuzzy berhasil diperbarui.");
+        await reloadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    // Logout
+    document.getElementById("btnLogout").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      window.location.href = "/login";
+    });
+
+    // Tutup modal dengan Escape
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.getElementById("modalLowongan").classList.add("hidden");
+        document.getElementById("modalPerusahaan").classList.add("hidden");
+        document.getElementById("modalKurva").classList.add("hidden");
+      }
+    });
+
+    // Inisialisasi
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const me = await apiFetch("/api/auth/me");
+        document.getElementById("adminNama").textContent = me.user.nama || "Admin";
+        document.getElementById("adminEmail").textContent = me.user.email || "-";
+        await reloadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>
